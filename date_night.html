@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A date with you</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:linear-gradient(135deg,#2b1055,#7b2469,#d6456f,#2b1055);background-size:300% 300%;animation:sky 14s ease infinite;min-height:100vh;color:#fdf6ff;font:17px/1.5 Fraunces,Georgia,serif}
+main{max-width:600px;margin:auto;padding:32px 20px}
+h1{font-size:clamp(2.4rem,9vw,4rem);line-height:1.05;margin:0 0 12px}
+section{margin-top:32px}
+.ticket{background:#ffd9e2;color:#2a1b3d;padding:20px;border-radius:18px;border-right:3px dashed #1f2a52}
+button,input,textarea,.file{font:inherit;border-radius:10px;padding:10px 14px;border:2px solid #ffb347}
+button,.file{background:#ffb347;color:#2a1b3d;cursor:pointer;display:inline-block;font-weight:700}
+input,textarea{width:100%;box-sizing:border-box;margin:4px 0 12px;background:#fff;color:#222}
+#ideas button{display:block;width:100%;text-align:left;margin:8px 0;background:transparent;color:#fdf6ff;font-weight:400}
+#ideas button[aria-pressed=true]{background:#ffb347;color:#2a1b3d}
+li{margin-bottom:8px}
+.scene{width:100%;border-radius:200px 200px 24px 24px;border:6px solid #ffd9e2;box-sizing:border-box;box-shadow:0 0 50px #ff8fb1aa}
+.boat{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(7px)}}
+#gallery{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:14px}
+#gallery img{width:150px;height:170px;object-fit:cover;background:#fff;padding:8px 8px 28px;transform:rotate(-4deg);box-shadow:0 8px 20px #0006;transition:transform .3s;animation:pop .6s both}
+#gallery img:nth-child(even){transform:rotate(4deg)}#gallery img:hover{transform:scale(1.12)}
+#ask{text-align:center;padding-top:8vh}.heart{font-size:6rem;animation:beat 1.2s infinite}
+#accept,#no{min-width:110px;margin:8px;border-radius:40px;transition:transform .25s,left .25s,top .25s}
+#accept{transform:scale(var(--s,1))}#no{background:#fff}
+#ideas button{transition:transform .2s,background .2s}#ideas button:hover{transform:translateX(8px)}
+#planner:not([hidden]){animation:pop .7s ease both}
+.fly{position:fixed;bottom:-40px;pointer-events:none;animation:up linear forwards}
+@keyframes sky{50%{background-position:100% 100%}}
+@keyframes beat{15%,45%{transform:scale(1.2)}30%{transform:scale(1)}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+@keyframes up{to{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fly{display:none}}
+</style></head><body><main>
+<div id="ask"><svg class="scene" viewBox="0 0 400 220" role="img" aria-label="A couple in a boat under the moon">
+<rect width="400" height="220" fill="#241655"/><circle cx="315" cy="55" r="30" fill="#ffe9a8"/>
+<path d="M40 40h3M90 75h3M150 30h3M230 60h3M370 120h3M60 115h3" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<rect y="150" width="400" height="70" fill="#4b3a8f"/><path d="M290 165h50M300 180h30M50 195h60" stroke="#ffe9a8" stroke-width="3" opacity=".6"/>
+<g class="boat"><path d="M120 155h160l-28 28h-104z" fill="#ffb347"/><circle cx="175" cy="112" r="14" fill="#ffd9e2"/><path d="M155 155q20-60 40 0z" fill="#ff6f91"/>
+<circle cx="220" cy="108" r="14" fill="#ffd9e2"/><path d="M200 155q20-66 40 0z" fill="#7ad0d6"/><text x="186" y="88" font-size="24">❤️</text></g></svg>
+<h1>Will you go on a date with me?</h1>
+<p id="tease" role="status">Choose carefully, my love.</p>
+<button id="accept">Yes</button> <button id="no">No</button></div>
+<div id="planner" hidden>
+<h1>Yay! It’s a date 🥰</h1>
+<p>Now pick an evening and a plan. I’ll take care of the rest.</p>
+<label class="file">Open our Excel file<input id="file" type="file" accept=".xlsx" hidden></label>
+<p id="status" role="status">Open date_database.xlsx to load our ideas and plans.</p>
+<section><h2>Our memories</h2><div id="gallery"></div>
+<label class="file">Add our photos<input id="pics" type="file" accept="image/*" multiple hidden></label></section>
+<section><h2>What shall we do?</h2><div id="ideas"></div></section>
+<section class="ticket"><h2>Our date ticket</h2>
+<label>Date<input id="d" type="date"></label><label>Time<input id="t" type="time"></label>
+<label>A note for you<textarea id="n" rows="3"></textarea></label>
+<button id="yes">Yes, save our date</button>
+<p id="send" hidden>One last step, then press send: <a id="wa" class="file" target="_blank" rel="noopener">Tell him on WhatsApp</a> <a id="sms" class="file">Send an SMS</a></p></section>
+<section><h2>Our plans</h2><ul id="plans"></ul><button id="save">Download updated Excel</button></section>
+</div></main><script>
+// Put your number here with country code, digits only, e.g. 8801XXXXXXXXX
+const MY_NUMBER='';
+let wb,pick;const $=id=>document.getElementById(id),say=m=>$('status').textContent=m;
+const rows=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''});
+function draw(){
+ $('ideas').replaceChildren(...rows('Ideas').map(r=>{const b=document.createElement('button');
+  b.textContent=`${r.Idea}: ${r.Details} (${r.Budget} budget)`;b.setAttribute('aria-pressed',r.Idea===pick);
+  b.onclick=()=>{pick=r.Idea;draw()};return b}));
+ $('plans').replaceChildren(...rows('Plans').map(r=>{const li=document.createElement('li');
+  li.textContent=`${r.Date} at ${r.Time}, ${r.Idea}. ${r.Note}`;return li}));
+}
+function load(buf){const w=XLSX.read(buf);if(!w.Sheets.Ideas||!w.Sheets.Plans)return say('That file needs sheets named Ideas and Plans.');wb=w;draw();say('Loaded. Choose a plan.')}
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer())};
+fetch('date_database.xlsx').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&!wb&&load(b)).catch(()=>{});
+$('yes').onclick=()=>{
+ if(!wb)return say('Open the Excel file first.'),scrollTo(0,0);
+ if(!pick||!$('d').value||!$('t').value)return alert('Choose an idea, a date and a time.');
+ XLSX.utils.sheet_add_aoa(wb.Sheets.Plans,[[$('d').value,$('t').value,pick,$('n').value,'Yes']],{origin:-1});
+ draw();hearts(40);
+ const msg=encodeURIComponent(`It’s a date! ❤️\n${$('d').value} at ${$('t').value}\nPlan: ${pick}\n${$('n').value}`);
+ $('wa').href=`https://wa.me/${MY_NUMBER}?text=${msg}`;
+ $('sms').href=`sms:${MY_NUMBER&&'+'+MY_NUMBER}?body=${msg}`;$('send').hidden=false;alert('It’s a date! Now send him the news below.')};
+$('save').onclick=()=>wb?XLSX.writeFile(wb,'date_database.xlsx'):alert('Open the Excel file first.');
+const lines=['Are you sure? 🥺','Nice try!','The No button is shy.','Think of the fuchka!','Yes is right there ❤️'];let tries=0;
+function run(e){e.preventDefault();const b=$('no');
+ if(b.parentNode!==document.body)document.body.append(b);
+ b.style.position='fixed';b.style.margin=0;
+ b.style.left=Math.random()*(innerWidth-b.offsetWidth-20)+10+'px';
+ b.style.top=Math.random()*(innerHeight-b.offsetHeight-20)+10+'px';
+ $('tease').textContent=lines[tries++%lines.length];
+ $('accept').style.setProperty('--s',Math.min(1+tries*.12,2))}
+['pointerenter','pointerdown','click'].forEach(t=>$('no').addEventListener(t,run));
+function hearts(n){for(let i=0;i<n;i++){const h=document.createElement('span');h.className='fly';h.textContent=['❤️','💖','🌹','✨'][i%4];
+ h.style.left=Math.random()*95+'vw';h.style.fontSize=16+Math.random()*24+'px';h.style.animationDuration=3+Math.random()*4+'s';
+ document.body.append(h);setTimeout(()=>h.remove(),7000)}}
+$('accept').onclick=()=>{$('ask').hidden=true;$('no').remove();$('planner').hidden=false;scrollTo(0,0);hearts(60)};
+setInterval(()=>document.hidden||hearts(1),900);
+function photo(src){const i=new Image();i.alt='Our photo';i.onload=()=>$('gallery').append(i);i.src=src}
+for(let n=1;n<=6;n++)photo(`photo${n}.jpg`);
+$('pics').onchange=e=>[...e.target.files].forEach(f=>photo(URL.createObjectURL(f)));
+</script></body></html>
