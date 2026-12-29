@@ -67,11 +67,19 @@ function draw(){
  $('plans').replaceChildren(...rows('Plans').map(r=>{const li=document.createElement('li');
   li.textContent=`${r.Date} at ${r.Time}, ${r.Idea}. ${r.Note}`;return li}));
 }
+// Backup ideas, shown until the Google Sheet loads
+wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Idea','Details','Budget'],
+ ['Dinner by candlelight','Your favourite food','Medium'],
+ ['River boat ride','An evening on the water','Low'],
+ ['Street food walk','Fuchka, chotpoti and tea','Low']]),'Ideas');
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Time','Idea','Note','Answer']]),'Plans');
+draw();say('Choose a plan.');
 fetch(SHEET_URL).then(r=>r.json()).then(data=>{
  wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'Ideas');
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Time','Idea','Note','Answer']]),'Plans');
- draw();say('Choose a plan.')}).catch(()=>say('Could not load the ideas. Please refresh the page.'));
+ draw();say('Choose a plan.')}).catch(()=>say('Choose a plan. (Google Sheet not connected.)'));
 $('yes').onclick=()=>{
  if(!wb)return alert('The ideas are still loading. Please try again in a moment.');
  if(!pick||!$('d').value||!$('t').value)return alert('Choose an idea, a date and a time.');
