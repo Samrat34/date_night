@@ -43,8 +43,7 @@ li{margin-bottom:8px}
 <div id="planner" hidden>
 <h1>Yay! It’s a date 🥰</h1>
 <p>Now pick an evening and a plan. I’ll take care of the rest.</p>
-<label class="file">Open our Excel file<input id="file" type="file" accept=".xlsx" hidden></label>
-<p id="status" role="status">Open date_database.xlsx to load our ideas and plans.</p>
+<p id="status" role="status">Loading our date ideas…</p>
 <section><h2>Our memories</h2><div id="gallery"></div>
 <label class="file">Add our photos<input id="pics" type="file" accept="image/*" multiple hidden></label></section>
 <section><h2>What shall we do?</h2><div id="ideas"></div></section>
@@ -53,10 +52,12 @@ li{margin-bottom:8px}
 <label>A note for you<textarea id="n" rows="3"></textarea></label>
 <button id="yes">Yes, save our date</button>
 <p id="send" hidden>One last step, then press send: <a id="wa" class="file" target="_blank" rel="noopener">Tell him on WhatsApp</a> <a id="sms" class="file">Send an SMS</a></p></section>
-<section><h2>Our plans</h2><ul id="plans"></ul><button id="save">Download updated Excel</button></section>
+<section><h2>Our plans</h2><ul id="plans"></ul></section>
 </div></main><script>
 // Put your number here with country code, digits only, e.g. 8801XXXXXXXXX
-const MY_NUMBER='8801789173349';
+const MY_NUMBER='';
+// Paste your Apps Script web app URL here
+const SHEET_URL='PASTE_YOUR_URL_HERE';
 let wb,pick;const $=id=>document.getElementById(id),say=m=>$('status').textContent=m;
 const rows=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''});
 function draw(){
@@ -66,18 +67,20 @@ function draw(){
  $('plans').replaceChildren(...rows('Plans').map(r=>{const li=document.createElement('li');
   li.textContent=`${r.Date} at ${r.Time}, ${r.Idea}. ${r.Note}`;return li}));
 }
-function load(buf){const w=XLSX.read(buf);if(!w.Sheets.Ideas||!w.Sheets.Plans)return say('That file needs sheets named Ideas and Plans.');wb=w;draw();say('Loaded. Choose a plan.')}
-$('file').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer())};
-fetch('date_database.xlsx').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&!wb&&load(b)).catch(()=>{});
+fetch(SHEET_URL).then(r=>r.json()).then(data=>{
+ wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'Ideas');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Time','Idea','Note','Answer']]),'Plans');
+ draw();say('Choose a plan.')}).catch(()=>say('Could not load the ideas. Please refresh the page.'));
 $('yes').onclick=()=>{
- if(!wb)return say('Open the Excel file first.'),scrollTo(0,0);
+ if(!wb)return alert('The ideas are still loading. Please try again in a moment.');
  if(!pick||!$('d').value||!$('t').value)return alert('Choose an idea, a date and a time.');
  XLSX.utils.sheet_add_aoa(wb.Sheets.Plans,[[$('d').value,$('t').value,pick,$('n').value,'Yes']],{origin:-1});
  draw();hearts(40);
+ fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:JSON.stringify({date:$('d').value,time:$('t').value,idea:pick,note:$('n').value})}).catch(()=>{});
  const msg=encodeURIComponent(`It’s a date! ❤️\n${$('d').value} at ${$('t').value}\nPlan: ${pick}\n${$('n').value}`);
  $('wa').href=`https://wa.me/${MY_NUMBER}?text=${msg}`;
  $('sms').href=`sms:${MY_NUMBER&&'+'+MY_NUMBER}?body=${msg}`;$('send').hidden=false;alert('It’s a date! Now send him the news below.')};
-$('save').onclick=()=>wb?XLSX.writeFile(wb,'date_database.xlsx'):alert('Open the Excel file first.');
 const lines=['Are you sure? 🥺','Nice try!','The No button is shy.','Think of the fuchka!','Yes is right there ❤️'];let tries=0;
 function run(e){e.preventDefault();const b=$('no');
  if(b.parentNode!==document.body)document.body.append(b);
